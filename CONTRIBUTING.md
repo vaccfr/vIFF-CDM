@@ -53,13 +53,12 @@ must:
 
 - use the airport ICAO as its `icao` property;
 - include a descriptive `label`;
-- include a Boolean `taxiout` property;
-- define a numeric taxi time for each applicable departure runway; and
+- define the full taxi time (EXOT) in minutes, including engine start, for each
+  applicable departure runway; and
 - contain a polygon representing the associated airport area.
 
-The feature `icao` must match the parent airport directory exactly. When
-`taxiout` is `true`, the converter adds 10 minutes to each configured runway
-value.
+The feature `icao` must match the parent airport directory exactly. Runway
+values are published as-is.
 
 Example properties:
 
@@ -67,7 +66,6 @@ Example properties:
 {
   "icao": "LFXX",
   "label": "Terminal area",
-  "taxiout": false,
   "09": 8,
   "27": 12
 }
