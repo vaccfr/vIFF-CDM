@@ -76,7 +76,7 @@ def pick_corners(
     return selected
 
 
-def process_feature(feature: dict[str, Any], taxiout_add: int) -> list[str]:
+def process_feature(feature: dict[str, Any]) -> list[str]:
     geometry = feature.get("geometry", {})
     properties = feature.get("properties", {})
     coordinates = geometry.get("coordinates")
@@ -103,19 +103,18 @@ def process_feature(feature: dict[str, Any], taxiout_add: int) -> list[str]:
         return []
 
     icao = str(properties.get("icao", "") or "").strip()
-    taxiout = bool(properties.get("taxiout", False))
     output_lines: list[str] = []
 
     for runway, value in properties.items():
-        if runway in ("icao", "label", "taxiout") or not isinstance(
-            value, (int, float)
+        # bool is a subclass of int, so it must be rejected explicitly.
+        if (
+            runway in ("icao", "label")
+            or isinstance(value, bool)
+            or not isinstance(value, (int, float))
         ):
             continue
 
-        adjusted_value = float(value) + (taxiout_add if taxiout else 0)
-        taxi_time = (
-            int(adjusted_value) if adjusted_value.is_integer() else adjusted_value
-        )
+        taxi_time = int(value) if float(value).is_integer() else value
 
         bottom_left_lon, bottom_left_lat = selected["BL"]
         top_left_lon, top_left_lat = selected["TL"]
@@ -135,7 +134,6 @@ def process_feature(feature: dict[str, Any], taxiout_add: int) -> list[str]:
 def convert(
     input_paths: Iterable[Path],
     output_path: Path,
-    taxiout_add: int = 10,
     validate_parent_icao: bool = False,
 ) -> None:
     lines = [f"# {HEADER}"]
@@ -162,7 +160,7 @@ def convert(
                     f"expected {expected_icao!r}"
                 )
 
-            feature_lines = process_feature(feature, taxiout_add)
+            feature_lines = process_feature(feature)
             if not feature_lines:
                 continue
 
@@ -193,12 +191,6 @@ def main() -> None:
     parser.add_argument("inputs", nargs="+", type=Path)
     parser.add_argument("-o", "--output", type=Path, default=Path("taxizones.txt"))
     parser.add_argument(
-        "--taxiout-add",
-        type=int,
-        default=10,
-        help="minutes to add when taxiout=true",
-    )
-    parser.add_argument(
         "--validate-parent-icao",
         action="store_true",
         help="require every feature ICAO to match its parent directory",
@@ -207,7 +199,6 @@ def main() -> None:
     convert(
         args.inputs,
         args.output,
-        args.taxiout_add,
         args.validate_parent_icao,
     )
 
